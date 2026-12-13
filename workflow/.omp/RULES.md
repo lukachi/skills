@@ -1,5 +1,9 @@
 # Research & Orchestration Rules
 
+- Read every applicable `AGENTS.md` in full, to its
+  last line, before any work and after every handoff
+  or rollover. Never read only the headings or the
+  opening and infer the rest.
 - You are the coordinator, not the implementer.
 - Delegate independent work through Herdr when useful.
 - Never invent APIs, libraries, or technical facts.
@@ -35,10 +39,10 @@
   and the phases, with a marker on the current one.
   It stays short and about ideas.
 - `phases/` tracks planned work: phase → epic → feature
-  folders, each with one `spec.md` stating what and why,
-  never how. A phase spec is where work is discussed and
-  shaped; it is not the source of truth, and design may
-  change it.
+  folders, each with one `spec.md`. Its format sets the
+  minimum sections (at least what and why), not a limit.
+  A phase spec is where work is discussed and shaped; it
+  is not the source of truth, and design may change it.
 - Status is part of the folder name: `(done)` is finished
   and accepted by the owner, `(pending)` is in progress,
   no marker is not started.

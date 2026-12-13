@@ -1,0 +1,6 @@
+{
+  "enabled": true,
+  "terminal": null,
+  "thresholdPercent": 50,
+  "repeatEveryPercent": 3
+}

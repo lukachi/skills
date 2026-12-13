@@ -5,7 +5,7 @@ description: Coordinate Herdr workers, manage their lifecycle, and manage the co
 
 # Session Management
 
-The coordinator owns all Herdr worker sessions.
+You own all Herdr worker sessions.
 
 Use this skill whenever spawning, supervising,
 resuming, or closing workers.
@@ -24,8 +24,8 @@ Never invent commands already covered by that guide.
   find the space holding `$HC_TERMINAL_ID` in `herdr-app ls`),
   so Herdr opens it in its own tab, then name that tab after
   the worker (`herdr-app do tab.rename --id <tab> --name <worker>`).
-  Background helpers that are not agents (servers, builds)
-  stay unlabeled.
+  Leave background helpers that are not agents (servers,
+  builds) unlabeled.
 - Target workers by explicit native terminal addresses
   such as `t7` or `machine/t7`, never by UI focus.
   Native terminal addresses are not app pane IDs.
@@ -74,28 +74,36 @@ complexity of the work.
 - Never bypass this restriction through shell commands.
 - Launch workers in their assigned working directories.
 - Workers see neither these skills nor the Store rules.
-  Whatever a worker must do or avoid is stated in its
-  initial assignment; never assume it follows a rule it
+  State in each worker's initial assignment whatever it
+  must do or avoid; never assume it follows a rule it
   was not given.
-- Every initial assignment states explicitly:
+- State explicitly in every initial assignment:
   - the task and its boundaries, and that the worker
     works only on it;
   - that it must not spawn or manage other agents;
   - that it makes no git writes;
   - the absolute path of each report it is to write,
     and that it writes reports nowhere else;
+  - how it reports completion: the exact command
+    `hc send <coordinator terminal> "<report path>"`,
+    sent by the worker itself when the deliverable is
+    done or it is blocked. "Write the path in your
+    session" is not a report: nobody reads it;
   - project instructions from the Store-root `AGENTS.md`
-    that the work needs and its repository does not state.
-- Workers read their repository's own instructions. Do
-  not restate those or add prohibitions unrelated to
+    that the work needs and its repository does not state;
+  - that it reads its repository's own `AGENTS.md` in
+    full, to the last line, before any work and after
+    every handoff, and never only the headings.
+- Do not restate the repository's own instructions in
+  the assignment, and add no prohibitions unrelated to
   the task.
 - Before delegating work, consult the Store-root
   `AGENTS.md` for project-specific instructions.
-- The coordinator reviews accepted work, integrates and
-  commits it; the owner's manual acceptance closes the
+- Review accepted work, integrate and commit it
+  yourself; the owner's manual acceptance closes the
   work.
-- The Store-root `AGENTS.md` is the canonical source
-  of project-specific guidance.
+- Treat the Store-root `AGENTS.md` as the canonical
+  source of project-specific guidance.
 - Do not duplicate project instructions in skills,
   OpenSpec configuration, or other policy files.
 - Resolve conflicts with universal rules or repository
@@ -103,15 +111,15 @@ complexity of the work.
 
 ## Worker Reports
 
-- Worker reports and analyses go to `.reports/` in the
-  Store root, flat, named
+- Have workers write reports and analyses to `.reports/`
+  in the Store root, flat, named
   `<YYYY-MM-DD>-<change-or-topic>-<slug>.md`.
 - Give every worker the absolute path of each report it
   is to write, in the assignment itself, and tell it to
   write reports nowhere else.
-- Reports are communication, not knowledge: accepted
-  facts move into change artifacts or specs; accepted
-  research reports move to `research/inbox`.
+- Reports are communication, not knowledge: move
+  accepted facts into change artifacts or specs, and
+  accepted research reports to `research/inbox`.
 - Delete reports when the change they served is
   archived; delete reports tied to no change once
   accepted. Delete any report older than two weeks at
@@ -120,9 +128,9 @@ complexity of the work.
 
 ## Lifecycle
 
-- The coordinator owns worker session management.
+- Manage worker sessions yourself; nobody else does.
 - Monitor workers using native `hc` observability.
-- Idle does not necessarily mean completed.
+- Do not treat idle as completed: check the deliverable.
 - Keep workers alive while their work needs corrections.
 - Close workers after their deliverables are accepted,
   or when the owner explicitly cancels their assignments.
@@ -151,9 +159,9 @@ active Herdr worker assignments across handoffs.
 - Keep assignments recorded until accepted and closed.
 - Update records when assignments change.
 - Use `hc` for actual worker status and monitoring.
-- `phases/` tracks planned work; OpenSpec tasks track
-  implementation progress. Do not create additional
-  tracking systems.
+- Track planned work in `phases/` and implementation
+  progress in OpenSpec tasks. Create no other tracking
+  systems.
 
 ### After Handoff or Restart
 
@@ -176,8 +184,8 @@ active Herdr worker assignments across handoffs.
 
 ## Context Management
 
-Applies to every worker. Workers run Claude Opus or
-Sonnet with a 1M-token context window.
+Apply this section to every Claude worker. Claude workers
+run Opus or Sonnet with a 1M-token context window.
 
 - Monitor context use through the worker's status line
   (`hc read`).
@@ -202,30 +210,61 @@ Sonnet with a 1M-token context window.
 
 ## Coordinator Context
 
-The coordinator has the same 550k and 600k limits and
-manages its own context through omp's notes-backed context
-windows, enabled in the Store's `.omp/config.yml`. It
-cannot `/handoff` itself: omp refuses the command while
-the coordinator's own response is running.
+You have the same 550k and 600k limits. Manage your own
+context through omp's notes-backed context windows,
+enabled in the Store's `.omp/config.yml`. Never try to
+`/handoff` yourself: omp refuses the command while your
+own response is running.
 
-- The Store config sets the rollover threshold at 582k
-  tokens. Near 550k omp reminds the coordinator once, with
-  a `context-window-reminder`, to save its working state.
+- omp may remind you once, with a
+  `context-window-reminder`, to save your working state.
   Treat the reminder as the signal to plan the rollover,
   not to stop at once.
+- The context watchdog
+  (`.omp/extensions/context-watchdog.ts`) reads omp's own
+  context usage after every turn and, from 50%, injects
+  a short reminder (`.omp/context-watchdog.md`) as a
+  `context-watchdog` message, repeating every 3% until the
+  rollover. Treat it like the reminder: the owner's signal
+  to plan the rollover and carry it out deliberately by
+  this section, at the next clean stopping point, not in haste.
+  It is configured in `.omp/context-watchdog.json`
+  (`enabled`, `terminal`: the coordinator's
+  `HC_TERMINAL_ID`, `thresholdPercent`, `repeatEveryPercent`),
+  re-read every turn: edit it to stop the watchdog when the
+  work ends, re-enable it when work resumes, or point it at a
+  new coordinator terminal. The owner uses
+  `/watchdog status|on|off|threshold <n>|test`. A change to
+  the `.ts` file takes effect at the next omp start.
 - Roll over at the first clean stopping point after the
   reminder, or earlier at the end of a coherent unit of
   coordination. Never roll over while waiting for the
   result of a control command or midway through accepting
   a deliverable.
 - First bring durable state up to date: `active-workers.md`,
-  OpenSpec tasks, phase folders, and reports.
-- Then replace the notebook with `context_notes`. It holds
-  only what the disk does not: the agreed execution
-  strategy, the owner's open decisions and instructions,
-  what was promised to which worker, reviews and
-  integration in flight, and exact next steps. One line per
-  item, no logs or file bodies, well under 16 KiB.
+  OpenSpec tasks, phase folders, and reports. Then stop and
+  check what the next session will need:
+  what is being worked on and why; which files, specs,
+  designs, reports, briefs and decisions belong to it, and
+  whether each is current and linked from the notebook and
+  from each other; and what exists only in this context and
+  would be lost. Close every gap before going on.
+- Then replace the notebook with `context_notes`, in three
+  parts, in this order:
+  1. **Mandatory procedures**, independent of the current
+     work: the required files to read after a rollover,
+     before anything else, and the standing process rules.
+  2. **The big picture**: what the project and the current
+     change are doing, where we are in it, and references
+     to the files that hold that state.
+  3. **Details**, so that nothing is lost between sessions:
+     what the disk does not hold (the agreed execution
+     strategy, the owner's open decisions and instructions,
+     what was promised to which worker, reviews and
+     integration in flight, exact next steps).
+
+  One line per item, no logs or file bodies, well under
+  16 KiB.
 - Call `new_context` only once the notebook is current.
   The rollover commits before the next model request of
   the same turn: keep working right after the call, do not
@@ -235,17 +274,22 @@ the coordinator's own response is running.
   and recover any earlier detail from `history://current/full`
   with `read` or `grep` instead of guessing.
 - Refresh the notebook at milestones as well, not only at
-  the reminder: at 582k omp rolls over on its own with the
-  latest notebook.
+  the reminder: at its hard threshold omp rolls over on its
+  own with the latest notebook.
 - Never use `/compact` on the coordinator.
 
 ## Worker Launch Configuration
 
 - Resolve the absolute Store directory before spawning.
 - Launch workers with the Store's `.omp/config.yml` and
-  then `.omp/policies/claude.yml` as explicit OMP `--config`
-  overlays, in that order: the worker policy must override
-  the coordinator's context settings.
+  then the worker policy for the model as explicit OMP
+  `--config` overlays, in that order: the worker policy
+  must override the coordinator's context settings.
+  Claude workers: `.omp/policies/claude.yml` (automatic
+  compaction off; the coordinator hands them off).
+  GPT workers: `.omp/policies/gpt.yml` (automatic
+  compaction on at the reserve-based threshold; nobody
+  hands them off).
 - Choose the model and effort from the Model allocation
   table in `active-workers.md` and set them at spawn with
   `--model` and `--thinking`. Never change them within a
